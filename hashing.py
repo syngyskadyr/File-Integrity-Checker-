@@ -138,7 +138,7 @@ def check_file_integrity(filepath):
     # Calculate current hash
     current_hash = calculate_hash(filepath)
     if not current_hash:
-        return
+        return 2
     
     # Load stored hashes
     all_hashes = load_hashes()
@@ -147,7 +147,7 @@ def check_file_integrity(filepath):
     if filepath not in all_hashes:
         print(f"⚠ No stored hash found for: {filepath}")
         print(f"  Run 'init' or 'update' command first to initialize this file.")
-        return
+        return 2
     
     # Get the stored hash
     stored_info = all_hashes[filepath]
@@ -159,12 +159,14 @@ def check_file_integrity(filepath):
         print(f"✓ Status: Unmodified")
         print(f"  File: {filepath}")
         print(f"  Hash: {current_hash}")
+        return 0
     else:
         print(f"⚠ Status: Modified ")
         print(f"  File: {filepath}")
         print(f"  Stored hash:  {stored_hash}")
         print(f"  Current hash: {current_hash}")
         print(f"  Last verified: {stored_info['timestamp']}")
+        return 1
 
 
 def update_file_hash(filepath):
@@ -185,7 +187,7 @@ def update_file_hash(filepath):
     # Load existing hashes
     all_hashes = load_hashes()
     
-    # Update this file's information
+    # Update this file's information    
     all_hashes[filepath] = {
         "hash": file_hash,
         "timestamp": datetime.now().isoformat(),
@@ -279,7 +281,7 @@ if __name__ == "__main__":
         print("  python3 integrity_check.py init test_log.txt")
         print("  python3 integrity_check.py check test_log.txt")
         print("  python3 integrity_check.py update test_log.txt")
-        sys.exit(1)
+        sys.exit(2)
     
     command = sys.argv[1].lower()
     path = sys.argv[2]
@@ -287,10 +289,10 @@ if __name__ == "__main__":
     if command == "init":
         init_directory(path)
     elif command == "check":
-        check_file_integrity(path)
+        sys.exit(check_file_integrity(path))
     elif command == "update":
         update_file_hash(path)
     else:
         print(f"Error: Unknown command '{command}'")
         print("Valid commands: init, check, update")
-        sys.exit(1)
+        sys.exit(2)
