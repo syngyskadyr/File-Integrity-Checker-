@@ -51,7 +51,16 @@ def calculate_hash(filepath):
 
 
 # File to store our hashes (like a database)
-HASH_STORAGE_FILE = "integrity_hashes.json"
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+
+DEFAULT_HASH_STORAGE_FILE = os.path.join(
+    SCRIPT_DIR,
+    "integrity_hashes.json"
+)
+
+HASH_STORAGE_FILE = os.path.abspath(
+    os.environ.get("FIM_DB") or DEFAULT_HASH_STORAGE_FILE
+)
 
 
 def load_hashes():
@@ -224,11 +233,11 @@ def init_directory(path):
                 files_to_process.append(full_path)
     else:
         print(f"Error: '{path}' is not a valid file or directory")
-        return
+        return False
     
     if not files_to_process:
         print(f"No files found in '{path}'")
-        return
+        return False
     
     # Load existing hashes
     all_hashes = load_hashes()
@@ -253,13 +262,14 @@ def init_directory(path):
             print(f"  ✗ {filepath} (failed)")
     
     # Save all hashes
-    if save_hashes(all_hashes):
+    if save_hashes(all_hashes) and success_count == len(files_to_process):
         print()
         print(f"✓ Hashes stored successfully.")
         print(f"  {success_count}/{len(files_to_process)} files initialized")
+        return True
     else:
-        print("Error: Failed to save hashes")
-
+        print("Error: Failed to initialize all files")
+        return False
 
 # Main program
 if __name__ == "__main__":
@@ -284,14 +294,16 @@ if __name__ == "__main__":
         sys.exit(2)
     
     command = sys.argv[1].lower()
-    path = sys.argv[2]
+    path = os.path.abspath(sys.argv[2])
     
     if command == "init":
-        init_directory(path)
+        result = init_directory(path)
+        sys.exit(0 if result else 2)
     elif command == "check":
         sys.exit(check_file_integrity(path))
     elif command == "update":
-        update_file_hash(path)
+        result = update_file_hash(path)
+        sys.exit(0 if result else 2)
     else:
         print(f"Error: Unknown command '{command}'")
         print("Valid commands: init, check, update")
